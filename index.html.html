@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UKDL Spare Parts Management Ecosystem</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <aside class="sidebar no-print">
+    <div class="brand">
+      UKDL SPARE PARTS
+      <small>Centralized Web Inventory</small>
+    </div>
+    <ul class="nav">
+      <li class="active" data-page="dashboard">📊 Dashboard</li>
+      <li data-page="master">📦 Parts Master &amp; Search</li>
+      <li data-page="entry">➕ Add / Edit Part</li>
+      <li data-page="transfer">🔄 Store Transactions</li>
+      <li data-page="requisition">📝 Requisition Slip &amp; List</li>
+      <li data-page="history">🕒 Transaction History</li>
+      <li data-page="settings">⚙ Sync &amp; Settings</li>
+    </ul>
+    <div class="sidebar-foot">
+      <div id="queueInfo">Pending Queue: 0</div>
+      <button class="btn btn-outline btn-sm" id="btnExportCsv">⬇ Export CSV</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar no-print">
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <small id="lastSyncText">Not synced yet</small>
+      </div>
+      <div class="top-actions">
+        <span class="badge badge-info" id="syncBadge">LOCAL DRAFT</span>
+        <button class="btn btn-outline btn-sm" id="btnSyncNow">↻ Sync Now</button>
+        <button class="btn btn-success btn-sm" id="btnQuickTx">+ New Transaction</button>
+      </div>
+    </header>
+
+    <!-- 1. DASHBOARD -->
+    <section id="dashboard" class="page active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k-label">Total Unique Parts</div><div class="k-val" id="kpiParts">0</div></div>
+        <div class="kpi green"><div class="k-label">Main Store Qty</div><div class="k-val" id="kpiMain">0</div></div>
+        <div class="kpi info"><div class="k-label">Substore Qty</div><div class="k-val" id="kpiSub">0</div></div>
+        <div class="kpi yellow"><div class="k-label">Low Stock (1–5)</div><div class="k-val" id="kpiLow">0</div></div>
+        <div class="kpi red"><div class="k-label">Out of Stock (0)</div><div class="k-val" id="kpiOut">0</div></div>
+        <div class="kpi"><div class="k-label">Active Requisitions</div><div class="k-val" id="kpiReq">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Low &amp; Out of Stock Alerts</h2>
+          <span class="badge badge-low">Action Required</span>
+        </div>
+        <div class="table-wrap">
+          <table id="alertTable">
+            <thead>
+              <tr>
+                <th>Part ID</th><th>Machine</th><th>Parts Name</th><th>Part No</th>
+                <th>Main Store</th><th>Substore</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PARTS MASTER & UNIVERSAL SEARCH -->
+    <section id="master" class="page">
+      <div class="card">
+        <h2>Universal Search &amp; Stock Inventory</h2>
+        <div class="filters">
+          <input type="text" id="qMaster" placeholder="Search ID, Name, Part No, Machine, Brand, Model..." />
+          <select id="fMachine"><option value="">All Machines</option></select>
+          <select id="fStatus">
+            <option value="">All Status</option>
+            <option value="OK">In Stock</option>
+            <option value="LOW">Low Stock (1-5)</option>
+            <option value="OUT">Out of Stock (0)</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="masterTable">
+            <thead>
+              <tr>
+                <th>Part ID</th><th>Dept</th><th>Machine</th><th>Brand</th><th>Model</th>
+                <th>Parts Name</th><th>Part No</th><th>Size</th><th>UOM</th>
+                <th>Main Store</th><th>Substore</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ADD / EDIT PART -->
+    <section id="entry" class="page">
+      <div class="card">
+        <h2 id="entryTitle">Add New Part</h2>
+        <form id="partForm">
+          <div class="grid-3">
+            <div class="fg"><label>Unique Part ID *</label><input id="pId" required placeholder="UKDL-500" /></div>
+            <div class="fg"><label>Department</label><input id="pDept" value="MNT" /></div>
+            <div class="fg"><label>Machine Name *</label><input id="pMachine" required placeholder="OVERLOCK" /></div>
+            <div class="fg"><label>Brand</label><input id="pBrand" placeholder="PEGASUS" /></div>
+            <div class="fg"><label>Model</label><input id="pModel" placeholder="M700" /></div>
+            <div class="fg"><label>Parts Name *</label><input id="pName" required placeholder="UPPER LOOPER" /></div>
+            <div class="fg"><label>Part Number</label><input id="pPartNo" placeholder="209546-920" /></div>
+            <div class="fg"><label>Size</label><input id="pSize" placeholder="STD" /></div>
+            <div class="fg"><label>UOM</label><input id="pUom" value="PCS" /></div>
+            <div class="fg"><label>Opening Stock</label><input type="number" id="pOpening" min="0" value="0" /></div>
+            <div class="fg"><label>Min Stock Alert</label><input type="number" id="pMin" min="0" value="5" /></div>
+            <div class="fg"><label>Remarks</label><input id="pRemarks" /></div>
+          </div>
+          <div class="row-actions">
+            <button type="submit" class="btn btn-success">💾 Save Part</button>
+            <button type="button" class="btn btn-outline" id="btnResetPartForm">Clear / New</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. STORE TRANSACTIONS -->
+    <section id="transfer" class="page">
+      <div class="card">
+        <h2>Post Stock Transaction</h2>
+        <form id="txForm">
+          <div class="grid-4">
+            <div class="fg">
+              <label>Transaction Type</label>
+              <select id="txType" required>
+                <option value="TRANSFER">Main Store → Substore Transfer</option>
+                <option value="SUBSTORE ISSUE">Substore Issue</option>
+                <option value="DIRECT RECEIPT">Direct Receipt (Main Store)</option>
+              </select>
+            </div>
+            <div class="fg"><label>Part</label><select id="txPart" required></select></div>
+            <div class="fg"><label>Quantity</label><input type="number" id="txQty" min="1" value="1" required /></div>
+            <div class="fg"><label>Reference / Line / Mechanic</label><input id="txRef" required placeholder="LINE-04 / 2017" /></div>
+          </div>
+          <button type="submit" class="btn btn-success">✔ Post &amp; Sync Transaction</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 5. REQUISITION SLIP & LIST -->
+    <section id="requisition" class="page">
+      <div class="card no-print">
+        <h2>Create Requisition Slip</h2>
+        <div class="grid-4">
+          <div class="fg"><label>Requisition No</label><input id="reqNo" placeholder="UKG-2026-01" /></div>
+          <div class="fg"><label>Part</label><select id="reqPart"></select></div>
+          <div class="fg"><label>Qty</label><input type="number" id="reqQty" min="1" value="1" /></div>
+          <div class="fg"><label>&nbsp;</label><button class="btn btn-primary" id="btnAddSlipItem">+ Add to Slip</button></div>
+        </div>
+      </div>
+
+      <div class="card printable">
+        <div class="card-head">
+          <div>
+            <h2>REQUISITION SLIP — UKDL</h2>
+            <small id="slipMeta">Ref: DRAFT</small>
+          </div>
+          <div class="no-print row-actions">
+            <button class="btn btn-success btn-sm" id="btnSaveReq">Save Requisition</button>
+            <button class="btn btn-outline btn-sm" id="btnPrintSlip">🖨 Print / Save PDF</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="slipTable">
+            <thead>
+              <tr><th>SL</th><th>Part ID</th><th>Parts Name</th><th>Part No</th><th>Size</th><th>UOM</th><th>Qty</th><th class="no-print">Remove</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h2>Requisition Register</h2>
+        <div class="table-wrap">
+          <table id="reqRegisterTable">
+            <thead>
+              <tr><th>Date</th><th>Req No</th><th>Part ID</th><th>Parts Name</th><th>Req Qty</th><th>Received</th><th>Pending</th><th>Status</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TRANSACTION HISTORY -->
+    <section id="history" class="page">
+      <div class="card">
+        <h2>Transaction History</h2>
+        <div class="filters">
+          <input type="text" id="qHist" placeholder="Search TX ID, Part ID, Type, Ref..." />
+          <select id="fTxType">
+            <option value="">All Types</option>
+            <option value="TRANSFER">TRANSFER</option>
+            <option value="SUBSTORE ISSUE">SUBSTORE ISSUE</option>
+            <option value="DIRECT RECEIPT">DIRECT RECEIPT</option>
+            <option value="REQUISITION">REQUISITION</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="histTable">
+            <thead>
+              <tr>
+                <th>Date</th><th>TX / Req ID</th><th>Type</th><th>Part ID</th><th>Parts Name</th>
+                <th>Machine</th><th>Qty</th><th>From</th><th>To</th><th>Ref / User</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SYNC & SETTINGS -->
+    <section id="settings" class="page">
+      <div class="card">
+        <h2>Google Sheets Web App Connection</h2>
+        <div class="fg">
+          <label>Apps Script Web App URL (<code>/exec</code>)</label>
+          <input id="cfgApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="fg"><label>User Name / Code</label><input id="cfgUser" value="STORE_USER" /></div>
+          <div class="fg"><label>Auto-Poll Interval (seconds)</label><input type="number" id="cfgPollSec" min="15" value="30" /></div>
+        </div>
+        <div class="row-actions" style="margin-top:14px;">
+          <button class="btn btn-primary" id="btnSaveCfg">Save Settings</button>
+          <button class="btn btn-outline" id="btnFlushQueue">Flush Offline Queue</button>
+          <button class="btn btn-danger" id="btnResetLocal">Reset Local Cache</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
